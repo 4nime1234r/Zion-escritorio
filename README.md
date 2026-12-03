@@ -78,7 +78,7 @@ Zion combina dos capas:
 - **En la nube**: el contenido de las comunidades (mensajes, servidores, roles, canales, archivos) se sincroniza en tiempo real entre todos tus dispositivos apenas se envía o se modifica, sin que tengas que actualizar nada manualmente.
 - **En local**: Zion corre como un ejecutable instalado en tu escritorio, con integración nativa al sistema operativo (notificaciones, portapapeles, enlaces de invitación directos, actualizaciones automáticas en segundo plano). La personalización local solo está disponible a través de los archivos y herramientas oficiales que provee el desarrollador — nunca modificando el código o los binarios por cuenta propia.
 
-> **Plataformas**: Zion de escritorio está disponible para Windows (`Zion.exe`) y Linux (`Zion-linux`). Mac todavía no está soportado.
+> **Plataformas**: Zion de escritorio está disponible para Windows (`Zion.exe`) y Linux (`Zion-linux`). En Mac y iOS no hay app: Zion se usa solo a través de la [web](https://zionq.netlify.app).
 
 ## Licencia
 
