@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag de la versi髇 de prueba que se publica para todos (por ejemplo v1.21.0)
+        description: Tag de la versi贸n de prueba que se publica para todos (por ejemplo v1.21.0)
         required: true
 
 permissions:
@@ -14,19 +14,19 @@ jobs:
   promover:
     runs-on: ubuntu-latest
     steps:
-      - name: Publicar la versi髇 para todos
+      - name: Publicar la versi贸n para todos
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
           REPO: ${{ github.repository }}
         run: |
           if ! echo "$TAG" | grep -Eq '^(v|mobile-v)[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::El tag $TAG no tiene un formato v醠ido."
+            echo "::error::El tag $TAG no tiene un formato v谩lido."
             exit 1
           fi
           ESTADO=$(gh release view "$TAG" --repo "$REPO" --json isPrerelease,isDraft -q '.isPrerelease and (.isDraft | not)')
           if [ "$ESTADO" != "true" ]; then
-            echo "::error::$TAG no existe o no es una versi髇 de prueba publicada."
+            echo "::error::$TAG no existe o no es una versi贸n de prueba publicada."
             exit 1
           fi
           ASSETS=$(gh release view "$TAG" --repo "$REPO" --json assets -q '[.assets[].name] | join(", ")')
@@ -38,4 +38,4 @@ jobs:
             fi
           done
           gh release edit "$TAG" --repo "$REPO" --prerelease=false --latest
-          echo "$TAG ya es la versi髇 estable para todos."
+          echo "$TAG ya es la versi贸n estable para todos."
