@@ -71,7 +71,8 @@ Zion es una app de escritorio para comunidades y chat en tiempo real: servidores
 - Panel de staff con roles y permisos editables, historial que se puede corregir según el rol y comentarios de los usuarios.
 
 ### Actualizaciones
-- Actualización automática en segundo plano, con aviso dentro de Zion cuando hay una versión nueva lista para instalar.
+- Aviso dentro de Zion cuando hay una versión nueva; nada se instala sin que lo confirmes.
+- Vuelta a una versión estable anterior desde Ajustes › Acerca de, si una actualización te da problemas.
 
 ## Cómo funciona
 
