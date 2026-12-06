@@ -54,16 +54,17 @@ Zion es una app de escritorio para comunidades y chat en tiempo real: servidores
 
 ### Seguridad y privacidad
 - Verificación en dos pasos (TOTP), con códigos de recuperación y opción si perdiste el autenticador.
-- Ajuste de quién puede enviarte mensajes privados.
+- Suspender o eliminar tu propia cuenta desde Ajustes, en la zona de peligro.
 - Comentarios y reportes de errores privados: solo los ve el equipo de Zion.
 
 ### Apariencia, accesibilidad y atajos
 - Temas, fondos y densidad de la interfaz; las preferencias se sincronizan con tu cuenta.
 - Opciones para lector de pantalla, teclado y vista.
+- Idioma de la app, con traducciones que propone la comunidad y revisa el equipo de Zion.
 - Atajos de teclado.
 
 ### Beta / Desarrollo
-- Se activa en Ajustes › Acerca de: catálogo de Temas y Solicitudes de mensajes.
+- Se activa en Ajustes › Acerca de: catálogo de Temas.
 
 ### Equipo de Zion
 - Panel de staff con roles y permisos editables, historial que se puede corregir según el rol y comentarios de los usuarios.
