@@ -1,0 +1,167 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      created: ${{ steps.tag.outputs.created }}
+      sourceSha: ${{ steps.source-sha.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Checkout del código fuente privado
+        uses: actions/checkout@v4
+        with:
+          repository: 4nime1234r/Codigo-Zion
+          token: ${{ secrets.ZION_CODIGO_PAT_ESCRITORIO }}
+          path: source
+
+      - name: Registrar el commit del código fuente usado
+        id: source-sha
+        shell: bash
+        working-directory: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Crear y pushear el tag de versión
+        id: tag
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./source/escritorio/package.json').version")
+          TAG="v${VERSION}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "El tag $TAG ya existe en el remoto, no hace falta crearlo ni recompilar."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          else
+            git -c user.name=4nime1234r -c user.email=353935591+4nime1234r@users.noreply.github.com commit --allow-empty -q -m "Versión ${VERSION}"
+            git push origin HEAD:${{ github.ref_name }}
+            git tag "$TAG"
+            git push origin "$TAG"
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          awk -v ver="$VERSION" '
+            $0 ~ "^## Escritorio" && index($0, "`" ver "`") { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' source/VERSION.md > release_notes.md || true
+
+      - name: Crear el borrador de release para que electron-builder lo reutilice
+        if: steps.tag.outputs.created == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Ya existe una release para $TAG, electron-builder la reutilizará."
+          elif [ -s release_notes.md ]; then
+            gh release create "$TAG" --draft --title "$TAG" --notes-file release_notes.md
+          else
+            echo "No se encontró una sección 'Escritorio — \`$TAG\`' en VERSION.md, la release queda sin nota."
+            gh release create "$TAG" --draft --title "$TAG" --notes ""
+          fi
+
+  build:
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout del código fuente privado
+        uses: actions/checkout@v4
+        with:
+          repository: 4nime1234r/Codigo-Zion
+          token: ${{ secrets.ZION_CODIGO_PAT_ESCRITORIO }}
+          ref: ${{ needs.tag.outputs.sourceSha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: escritorio/package-lock.json
+
+      - name: Cachear node_modules
+        uses: actions/cache@v4
+        with:
+          path: escritorio/node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('escritorio/package-lock.json') }}
+          restore-keys: |
+            node-modules-${{ runner.os }}-
+
+      - name: Cachear binarios de Electron
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ github.workspace }}/.cache/electron
+            ${{ github.workspace }}/.cache/electron-builder
+          key: electron-${{ runner.os }}-${{ hashFiles('escritorio/package-lock.json') }}
+          restore-keys: |
+            electron-${{ runner.os }}-
+
+      - name: Instalar dependencias
+        working-directory: escritorio
+        run: npm ci
+
+      - name: Build y publicar en GitHub Releases
+        working-directory: escritorio
+        run: npm run publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          ELECTRON_CACHE: ${{ github.workspace }}/.cache/electron
+          ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.cache/electron-builder
+
+  finalize:
+    needs: [tag, build]
+    if: needs.tag.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publicar la release (sacarla de estado borrador)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.tag.outputs.tag }}"
+          gh release edit "$TAG" --draft=false --prerelease --latest=false --repo "${{ github.repository }}"
+
+      - name: Verificar que la release publicada tenga los artefactos completos
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.tag.outputs.tag }}"
+          ASSETS=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets -q '[.assets[].name] | join(", ")')
+          echo "Assets publicados en $TAG: $ASSETS"
+          if ! echo "$ASSETS" | grep -q "latest.yml"; then
+            echo "::error::La release $TAG no tiene latest.yml adjunto — electron-updater no podrá detectar esta versión en Windows. Publicación incompleta, revisar manualmente en GitHub Releases."
+            exit 1
+          fi
+          if ! echo "$ASSETS" | grep -q "\.exe"; then
+            echo "::error::La release $TAG no tiene el instalador .exe adjunto. Publicación incompleta, revisar manualmente en GitHub Releases."
+            exit 1
+          fi
+          if ! echo "$ASSETS" | grep -q "latest-linux.yml"; then
+            echo "::error::La release $TAG no tiene latest-linux.yml adjunto — electron-updater no podrá detectar esta versión en Linux. Publicación incompleta, revisar manualmente en GitHub Releases."
+            exit 1
+          fi
+          if ! echo "$ASSETS" | grep -q "Zion-linux"; then
+            echo "::error::La release $TAG no tiene el ejecutable Zion-linux adjunto. Publicación incompleta, revisar manualmente en GitHub Releases."
+            exit 1
+          fi
