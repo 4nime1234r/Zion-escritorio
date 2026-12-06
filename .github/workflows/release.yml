@@ -138,7 +138,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ needs.tag.outputs.tag }}"
-          gh release edit "$TAG" --draft=false --repo "${{ github.repository }}"
+          gh release edit "$TAG" --draft=false --prerelease --latest=false --repo "${{ github.repository }}"
 
       - name: Verificar que la release publicada tenga los artefactos completos
         env:
