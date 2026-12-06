@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       mala:
-        description: Tag de la versi髇 con problemas (por ejemplo v1.21.0)
+        description: Tag de la versi贸n con problemas (por ejemplo v1.21.0)
         required: true
       estable:
-        description: Tag de la 鷏tima versi髇 estable a la que se vuelve (por ejemplo v1.20.0)
+        description: Tag de la 煤ltima versi贸n estable a la que se vuelve (por ejemplo v1.20.0)
         required: true
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
   revertir:
     runs-on: ubuntu-latest
     steps:
-      - name: Volver a la versi髇 estable
+      - name: Volver a la versi贸n estable
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MALA: ${{ inputs.mala }}
@@ -26,7 +26,7 @@ jobs:
         run: |
           for TAG in "$MALA" "$ESTABLE"; do
             if ! echo "$TAG" | grep -Eq '^(v|mobile-v)[0-9]+\.[0-9]+\.[0-9]+$'; then
-              echo "::error::El tag $TAG no tiene un formato v醠ido."
+              echo "::error::El tag $TAG no tiene un formato v谩lido."
               exit 1
             fi
             if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
@@ -35,9 +35,9 @@ jobs:
             fi
           done
           if [ "$MALA" = "$ESTABLE" ]; then
-            echo "::error::La versi髇 con problemas y la estable no pueden ser la misma."
+            echo "::error::La versi贸n con problemas y la estable no pueden ser la misma."
             exit 1
           fi
           gh release edit "$ESTABLE" --repo "$REPO" --draft=false --prerelease=false --latest
           gh release edit "$MALA" --repo "$REPO" --prerelease --latest=false
-          echo "$ESTABLE vuelve a ser la versi髇 estable y $MALA queda solo para el equipo."
+          echo "$ESTABLE vuelve a ser la versi贸n estable y $MALA queda solo para el equipo."
