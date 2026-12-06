@@ -25,6 +25,7 @@ Zion es una app de escritorio para comunidades y chat en tiempo real: servidores
 ### Mensajería
 - Formato enriquecido, fragmentos de código, respuestas, reenvío de mensajes, mensajes fijados y búsqueda.
 - Reacciones, menciones y autocompletado de emojis.
+- Separadores por día en el chat: Hoy, Ayer o la fecha completa.
 - Comandos slash dentro del chat.
 - Notas de voz y adjuntos de imagen, video o audio.
 - Emojis y stickers propios por servidor (Expresiones).
@@ -40,7 +41,7 @@ Zion es una app de escritorio para comunidades y chat en tiempo real: servidores
 
 ### Mensajes directos y social
 - Conversaciones directas y panel de amigos.
-- Notificaciones dentro de la app.
+- Notificaciones dentro de la app, con acciones para aceptar solicitudes de amistad y unirte a servidores desde una invitación.
 - Perfiles personalizables: avatar, banner, biografía, color, color del texto y fondo animado.
 - Actividad de juego (opcional): muestra a qué estás jugando y hace cuánto.
 - Explorar: directorio de comunidades públicas con búsqueda y filtros.
