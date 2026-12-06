@@ -1,0 +1,43 @@
+name: Revertir
+
+on:
+  workflow_dispatch:
+    inputs:
+      mala:
+        description: Tag de la versión con problemas (por ejemplo v1.21.0)
+        required: true
+      estable:
+        description: Tag de la última versión estable a la que se vuelve (por ejemplo v1.20.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  revertir:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Volver a la versión estable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MALA: ${{ inputs.mala }}
+          ESTABLE: ${{ inputs.estable }}
+          REPO: ${{ github.repository }}
+        run: |
+          for TAG in "$MALA" "$ESTABLE"; do
+            if ! echo "$TAG" | grep -Eq '^(v|mobile-v)[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::El tag $TAG no tiene un formato válido."
+              exit 1
+            fi
+            if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+              echo "::error::No existe la release $TAG."
+              exit 1
+            fi
+          done
+          if [ "$MALA" = "$ESTABLE" ]; then
+            echo "::error::La versión con problemas y la estable no pueden ser la misma."
+            exit 1
+          fi
+          gh release edit "$ESTABLE" --repo "$REPO" --draft=false --prerelease=false --latest
+          gh release edit "$MALA" --repo "$REPO" --prerelease --latest=false
+          echo "$ESTABLE vuelve a ser la versión estable y $MALA queda solo para el equipo."
